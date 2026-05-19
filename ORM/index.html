@@ -1,0 +1,243 @@
+<!-- public/index.html -->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Frontend → Backend Demo</title>
+    <style>
+      body {
+        font-family: system-ui, Arial, sans-serif;
+        margin: 24px;
+        max-width: 800px;
+      }
+      h1 {
+        color: #111827;
+      }
+      section {
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        padding: 16px;
+        margin: 16px 0;
+      }
+      label {
+        display: block;
+        margin: 6px 0 2px;
+        color: #374151;
+      }
+      input {
+        padding: 8px;
+        width: 100%;
+        margin-bottom: 8px;
+        border: 1px solid #d1d5db;
+        border-radius: 8px;
+      }
+      button {
+        padding: 8px 12px;
+        margin-right: 6px;
+        border: none;
+        background: #fbbf24;
+        color: #111827;
+        border-radius: 10px;
+        cursor: pointer;
+      }
+      button:hover {
+        background: #f59e0b;
+      }
+      pre {
+        background: #0b1020;
+        color: #d1e7ff;
+        padding: 12px;
+        border-radius: 12px;
+        overflow: auto;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Frontend → Backend (Express) Demo</h1>
+    <p>
+      Use these buttons/inputs to call the API. Results show below each section.
+    </p>
+
+    <section>
+      <h2>Health Check (GET /api/health)</h2>
+      <button id="btnHealth">Check</button>
+      <pre id="outHealth">Click Check…</pre>
+    </section>
+
+    <section>
+      <h2>List Users (GET /api/users)</h2>
+      <div class="row">
+        <div>
+          <label>Search (optional query: ?search=)</label>
+          <input id="search" placeholder="e.g. asha" />
+        </div>
+        <div style="display: flex; align-items: flex-end">
+          <button id="btnList">Fetch</button>
+        </div>
+      </div>
+      <pre id="outList">Click Fetch…</pre>
+    </section>
+
+    <section>
+      <h2>Create User (POST /api/users)</h2>
+      <div class="row">
+        <div>
+          <label>Name</label>
+          <input id="createName" placeholder="e.g. Yamini" />
+        </div>
+        <div>
+          <label>Age</label>
+          <input id="createAge" type="number" placeholder="e.g. 22" />
+        </div>
+      </div>
+      <button id="btnCreate">Create</button>
+      <pre id="outCreate"></pre>
+    </section>
+
+    <section>
+      <h2>Update User (PUT /api/users/:id)</h2>
+      <div class="row">
+        <div>
+          <label>User ID</label>
+          <input id="putId" type="number" placeholder="e.g. 1" />
+        </div>
+        <div>
+          <label>New Name</label>
+          <input id="putName" placeholder="e.g. New Name" />
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label>New Age</label>
+          <input id="putAge" type="number" placeholder="e.g. 30" />
+        </div>
+      </div>
+      <button id="btnPut">PUT (Full update)</button>
+      <pre id="outPut"></pre>
+    </section>
+
+    <section>
+      <h2>Delete User (DELETE /api/users/:id)</h2>
+      <div class="row">
+        <div>
+          <label>User ID</label>
+          <input id="deleteId" type="number" placeholder="e.g. 2" />
+        </div>
+      </div>
+      <button id="btnDelete">DELETE</button>
+      <pre id="outDelete"></pre>
+    </section>
+
+    <script>
+      // Helper to call the API using fetch and show JSON or error
+      async function callApi(path, options = {}) {
+        const res = await fetch(path, {
+          headers: { "Content-Type": "application/json" },
+          ...options,
+          body: options.body ? JSON.stringify(options.body) : undefined,
+        });
+        const contentType = res.headers.get("content-type") || "";
+        const isJson = contentType.includes("application/json");
+        const data = isJson ? await res.json() : await res.text();
+        if (!res.ok)
+          throw new Error(
+            `HTTP ${res.status}: ${isJson ? JSON.stringify(data) : data}`,
+          );
+        return data;
+      }
+
+      // Health
+      document
+        .getElementById("btnHealth")
+        .addEventListener("click", async () => {
+          const out = document.getElementById("outHealth");
+          out.textContent = "Loading…";
+          try {
+            const data = await callApi("/api/health");
+            out.textContent = JSON.stringify(data, null, 2);
+            console.log("GET /api/health", data);
+          } catch (e) {
+            out.textContent = String(e);
+          }
+        });
+
+      // List users (with optional ?search=)
+      document.getElementById("btnList").addEventListener("click", async () => {
+        const q = document.getElementById("search").value.trim();
+        const out = document.getElementById("outList");
+        out.textContent = "Loading…";
+        try {
+          const data = await callApi(
+            `/api/users${q ? `?search=${encodeURIComponent(q)}` : ""}`,
+          );
+          out.textContent = JSON.stringify(data, null, 2);
+          console.log("GET /api/users", data);
+        } catch (e) {
+          out.textContent = String(e);
+        }
+      });
+
+      // Create user
+      document
+        .getElementById("btnCreate")
+        .addEventListener("click", async () => {
+          const name = document.getElementById("createName").value.trim();
+          const age = Number(document.getElementById("createAge").value);
+          const out = document.getElementById("outCreate");
+          out.textContent = "Sending…";
+          try {
+            const data = await callApi("/api/users", {
+              method: "POST",
+              body: { name, age },
+            });
+            out.textContent = JSON.stringify(data, null, 2);
+            console.log("POST /api/users", data);
+          } catch (e) {
+            out.textContent = String(e);
+          }
+        });
+
+      // Put (full update)
+      document.getElementById("btnPut").addEventListener("click", async () => {
+        const id = Number(document.getElementById("putId").value);
+        const name = document.getElementById("putName").value.trim();
+        const age = Number(document.getElementById("putAge").value);
+        const out = document.getElementById("outPut");
+        out.textContent = "Updating…";
+        try {
+          const data = await callApi(`/api/users/${id}`, {
+            method: "PUT",
+            body: { name, age },
+          });
+          out.textContent = JSON.stringify(data, null, 2);
+          console.log("PUT /api/users/:id", data);
+        } catch (e) {
+          out.textContent = String(e);
+        }
+      });
+
+      // Delete
+      document
+        .getElementById("btnDelete")
+        .addEventListener("click", async () => {
+          const id = Number(document.getElementById("deleteId").value);
+          const out = document.getElementById("outDelete");
+          out.textContent = "Deleting…";
+          try {
+            const data = await callApi(`/api/users/${id}`, {
+              method: "DELETE",
+            });
+            out.textContent = JSON.stringify(data, null, 2);
+            console.log("DELETE /api/users/:id", data);
+          } catch (e) {
+            out.textContent = String(e);
+          }
+        });
+    </script>
+  </body>
+</html>

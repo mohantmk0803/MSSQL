@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html>
+<head>
+ pre>  <title>CRUD + Pagination</title>
+
+<hr>
+
+<h3>Pagination</h3>
+
+<button onclick="loadPage()">Load Page</button><br><br>
+
+<button onclick="prev()">⬅ Prev</button>
+<span id="pageInfo"></span>
+<button onclick="next()">Next ➡</button>
+
+<pre id="paged"></pre>
+
+<script>
+
+const BASE = "http://localhost:3000";
+
+// ✅ COMMON CALL
+async function api(url, method="GET", body=null) {
+  const res = await fetch(BASE+url, {
+    method,
+    headers: {"Content-Type":"application/json"},
+    body: body ? JSON.stringify(body) : null
+  });
+  return res.json();
+}
+
+// ✅ CREATE
+async function createUser() {
+  const name = document.getElementById("name").value;
+  const age = Number(document.getElementById("age").value);
+
+  const data = await api("/api/users","POST",{name,age});
+
+  alert("Created!");
+  console.log(data);
+}
+
+// ✅ LOAD ALL
+async function getUsers() {
+  const data = await api("/api/users");
+  document.getElementById("output").textContent =
+    JSON.stringify(data,null,2);
+}
+
+// ==========================
+// ✅ PAGINATION
+// ==========================
+
+let page = 1;
+let totalPages = 1;
+
+async function loadPage() {
+  
+  const data = await api(`/api/users-paged?page=${page}&limit=5`);
+
+  totalPages = data.totalPages;
+
+  document.getElementById("pageInfo").textContent =
+    `Page ${page} of ${totalPages}`;
+
+  document.getElementById("paged").textContent =
+    JSON.stringify(data.data,null,2);
+}
+
+function next() {
+  if (page < totalPages) {
+    page++;
+    loadPage();
+  }
+}
+
+function prev() {
+  if (page > 1) {
+    page--;
+    loadPage();
+  }
+}
+
+</script>
+
+</body>
+</html>
+</head>
+
+<body>
+
+<h2>CRUD + Pagination</h2>
+
+<!-- CREATE -->
+<input id="name" placeholder="Name">
+<input id="age" type="number" placeholder="Age">
+<button onclick="createUser()">Create</button>
+
+<br><br>

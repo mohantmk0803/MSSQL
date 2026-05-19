@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>User Dashboard</title>
+
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+
+    <style>
+      body {
+        background: #f5f7fa;
+      }
+      .container {
+        margin-top: 30px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="container">
+      <h2 class="text-center mb-4">User Dashboard</h2>
+
+      <!-- ✅ CREATE -->
+      <div class="card p-3 mb-4">
+        <h5>Create User</h5>
+        <div class="row">
+          <div class="col">
+            <input id="name" class="form-control" placeholder="Name" />
+          </div>
+          <div class="col">
+            <input
+              id="age"
+              type="number"
+              class="form-control"
+              placeholder="Age"
+            />
+          </div>
+          <div class="col">
+            <button class="btn btn-success" onclick="createUser()">
+              Create
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ✅ USERS TABLE -->
+      <div class="card p-3 mb-4">
+        <h5>Users</h5>
+
+        ✅
+        <!-- FETCH BUTTON -->
+        <button class="btn btn-info mb-2" onclick="loadUsers()">
+          Fetch Users
+        </button>
+
+        <table class="table table-bordered table-striped">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Name</th>
+              <th>Age</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+
+        <!-- ✅ Pagination -->
+        <div class="d-flex justify-content-between">
+          <button class="btn btn-primary" onclick="prev()">Prev</button>
+          <span id="pageInfo"></span>
+          <button class="btn btn-primary" onclick="next()">Next</button>
+        </div>
+      </div>
+
+      <!-- ✅ LF VIEW -->
+      <div class="card p-3">
+        <h5>LF / View Data</h5>
+
+        <button class="btn btn-warning mb-2" onclick="loadLF()">
+          Load View
+        </button>
+
+        <table class="table table-bordered">
+          <thead>
+            <tr id="lfHead"></tr>
+          </thead>
+          <tbody id="lfBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <script>
+      let page = 1;
+      let totalPages = 1;
+
+      // ✅ API helper
+      async function api(url, method = "GET", body = null) {
+        const res = await fetch(url, {
+          method,
+          headers: { "Content-Type": "application/json" },
+          body: body ? JSON.stringify(body) : null,
+        });
+        return res.json();
+      }
+
+      /////////////////////////////////////////////////
+      // ✅ LOAD USERS (FIXED API)
+      /////////////////////////////////////////////////
+
+      async function loadUsers() {
+        const data = await api(`/api/users`);
+
+        if (!data || data.length === 0) {
+          tableBody.innerHTML = `
+      <tr><td colspan="4" class="text-center text-danger">No Users Found</td></tr>
+    `;
+          return;
+        }
+
+        let html = "";
+
+        data.forEach((u) => {
+          html += `
+      <tr>
+        <td>${u.userid}</td>
+        <td>${u.name}</td>
+        <td>${u.age}</td>
+        <td>
+          <button class="btn btn-sm btn-warning" onclick="edit(${u.userid})">Edit</button>
+          <button class="btn btn-sm btn-danger" onclick="del(${u.userid})">Delete</button>
+        </td>
+      </tr>
+    `;
+        });
+
+        tableBody.innerHTML = html;
+
+        pageInfo.innerText = `Loaded ${data.length} records`;
+      }
+
+      /////////////////////////////////////////////////
+      // ✅ CREATE
+      /////////////////////////////////////////////////
+
+      async function createUser() {
+        await api("/api/users", "POST", {
+          name: name.value,
+          age: Number(age.value),
+        });
+
+        loadUsers();
+      }
+
+      /////////////////////////////////////////////////
+      // ✅ DELETE
+      /////////////////////////////////////////////////
+
+      async function del(id) {
+        await api(`/api/users/${id}`, "DELETE");
+        loadUsers();
+      }
+
+      /////////////////////////////////////////////////
+      // ✅ EDIT
+      /////////////////////////////////////////////////
+
+      async function edit(id) {
+        const newName = prompt("Enter new name");
+        const newAge = prompt("Enter new age");
+
+        await api(`/api/users/${id}`, "PUT", {
+          name: newName,
+          age: Number(newAge),
+        });
+
+        loadUsers();
+      }
+
+      /////////////////////////////////////////////////
+      // ✅ LF VIEW
+      /////////////////////////////////////////////////
+
+      async function loadLF() {
+        const data = await api("/api/users/LF");
+
+        if (!data || data.length === 0) return;
+
+        const keys = Object.keys(data[0]);
+
+        lfHead.innerHTML = keys.map((k) => `<th>${k}</th>`).join("");
+
+        let rows = "";
+
+        data.forEach((r) => {
+          rows += "<tr>";
+          keys.forEach((k) => {
+            rows += `<td>${r[k]}</td>`;
+          });
+          rows += "</tr>";
+        });
+
+        lfBody.innerHTML = rows;
+      }
+    </script>
+  </body>
+</html>

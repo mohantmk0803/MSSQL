@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>CRUD → MSSQL Demo</title>
+
+    <style>
+      body {
+        font-family: Arial;
+        background: #0f172a;
+        color: #f1f5f9;
+        padding: 20px;
+      }
+
+      h1 {
+        text-align: center;
+        color: #38bdf8;
+      }
+
+      section {
+        background: #1e293b;
+        padding: 15px;
+        margin-bottom: 15px;
+        border-radius: 12px;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.4);
+      }
+
+      h3 {
+        color: #facc15;
+      }
+
+      input {
+        padding: 8px;
+        width: 100%;
+        margin-bottom: 8px;
+        border-radius: 6px;
+        border: none;
+      }
+
+      button {
+        background: #38bdf8;
+        color: black;
+        border: none;
+        padding: 8px 12px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: bold;
+      }
+
+      button:hover {
+        background: #0ea5e9;
+      }
+
+      pre {
+        background: #020617;
+        color: #22c55e;
+        padding: 10px;
+        border-radius: 8px;
+        overflow-x: auto;
+      }
+
+      section:hover {
+        transform: scale(1.01);
+        transition: 0.2s;
+      }
+    </style>
+  </head>
+
+  <body>
+    <h1>CRUD + LF (View) Demo</h1>
+
+    <!-- ✅ HEALTH -->
+    <section>
+      <h3>Health Check</h3>
+      <button id="btnHealth">Check Server</button>
+      <pre id="healthOut"></pre>
+    </section>
+
+    <!-- ✅ GET USERS -->
+    <section>
+      <h3>Get Users</h3>
+      <input id="search" placeholder="Search by name" />
+      <button id="btnList">Fetch Users</button>
+      <pre id="getOut"></pre>
+    </section>
+
+    <!-- ✅ CREATE -->
+    <section>
+      <h3>Create User</h3>
+      <input id="name" placeholder="Enter name" />
+      <input id="age" type="number" placeholder="Enter age" />
+      <button id="btnCreate">Create User</button>
+      <pre id="createOut"></pre>
+    </section>
+
+    <!-- ✅ UPDATE -->
+    <section>
+      <h3>Update User</h3>
+      <input id="uid" placeholder="User ID" />
+      <input id="uname" placeholder="New name" />
+      <input id="uage" type="number" placeholder="New age" />
+      <button id="btnUpdate">Update User</button>
+      <pre id="updateOut"></pre>
+    </section>
+
+    <!-- ✅ DELETE -->
+    <section>
+      <h3>Delete User</h3>
+      <input id="did" placeholder="User ID" />
+      <button id="btnDelete">Delete User</button>
+      <pre id="deleteOut"></pre>
+    </section>
+
+    <!-- ✅ LF VIEW -->
+    <section>
+      <h3>Logical File / View Data</h3>
+      <button id="btnLF">Fetch LF Data</button>
+      <pre id="lfOut">Click button to load...</pre>
+    </section>
+
+    <script>
+      async function callApi(url, options = {}) {
+        const res = await fetch(url, {
+          headers: { "Content-Type": "application/json" },
+          ...options,
+          body: options.body ? JSON.stringify(options.body) : undefined,
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(JSON.stringify(data));
+        return data;
+      }
+
+      // ✅ HEALTH
+      btnHealth.onclick = async () => {
+        healthOut.textContent = "Checking...";
+        try {
+          const data = await callApi("/api/health");
+          healthOut.textContent = JSON.stringify(data, null, 2);
+        } catch (e) {
+          healthOut.textContent = e;
+        }
+      };
+
+      // ✅ GET USERS
+      btnList.onclick = async () => {
+        getOut.textContent = "Loading...";
+        try {
+          const q = search.value
+            ? `/api/users?search=${encodeURIComponent(search.value)}`
+            : "/api/users";
+
+          const data = await callApi(q);
+          getOut.textContent = JSON.stringify(data, null, 2);
+        } catch (e) {
+          getOut.textContent = e;
+        }
+      };
+
+      // ✅ CREATE
+      btnCreate.onclick = async () => {
+        try {
+          const data = await callApi("/api/users", {
+            method: "POST",
+
+            headers: {
+              "Content-Type": "application/json",
+            },
+
+            body: JSON.stringify({
+              name: name.value,
+              age: Number(age.value),
+            }),
+          });
+          createOut.textContent = JSON.stringify(data, null, 2);
+        } catch (e) {
+          createOut.textContent = e;
+        }
+      };
+
+      // ✅ UPDATE
+      btnUpdate.onclick = async () => {
+        try {
+          const data = await callApi(`/api/users/${uid.value}`, {
+            method: "PUT",
+            body: {
+              name: uname.value,
+              age: Number(uage.value),
+            },
+          });
+          updateOut.textContent = JSON.stringify(data, null, 2);
+        } catch (e) {
+          updateOut.textContent = e;
+        }
+      };
+
+      // ✅ DELETE
+      btnDelete.onclick = async () => {
+        try {
+          const data = await callApi(`/api/users/${did.value}`, {
+            method: "DELETE",
+          });
+          deleteOut.textContent = JSON.stringify(data, null, 2);
+        } catch (e) {
+          deleteOut.textContent = e;
+        }
+      };
+
+      // ✅ LF (VIEW)
+      btnLF.onclick = async () => {
+        lfOut.textContent = "Loading LF data...";
+        try {
+          const data = await callApi("/api/users/LF");
+          lfOut.textContent = JSON.stringify(data, null, 2);
+        } catch (e) {
+          lfOut.textContent = e;
+        }
+      };
+    </script>
+  </body>
+</html>
